@@ -7,7 +7,7 @@ on:
     branches: [ "main" ]
 
 jobs:
-  build:
+  build_test:
 
     runs-on: ubuntu-latest
 
@@ -21,6 +21,8 @@ jobs:
         cache: 'npm'
     - name: Install node modules
       run: npm install
+    - name: Manually change the config file
+      run: echo "export const settings = { host:\"http://localhost:3030\" };" > src/config.js
     - name: Start the Backend
       run: npm run start-be &
     - name: Start the FrontEnd
@@ -29,3 +31,27 @@ jobs:
       run: npx playwright install
     - name: Run Playwright UI tests
       run: npm run test
+
+  deploy-be:
+    needs: build_test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Deploy to Render
+      uses: JorgeLNJunior/render-deploy@v1.4.7
+      with:
+        service_id: ${{ secrets.BE_SERVICE }}
+        api_key: ${{ secrets.MY_RENDER_API_KEY }}
+        wait_deploy: true
+
+  deploy-fe:
+    needs: deploy-be
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Deploy to Render
+      uses: JorgeLNJunior/render-deploy@v1.4.7
+      with:
+        service_id: ${{ secrets.FE_SERVICE }}
+        api_key: ${{ secrets.MY_RENDER_API_KEY }}
+        wait_deploy: true
